@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SCRUM-35 原型 · 在 Spending table 里直接改分类</title>
+<title>SCRUM-35 prototype · Edit categories in the Spending table</title>
 <style>
 :root{--bg:#f8f7f3;--panel:#fff;--soft:#e7eee8;--line:#dfe5e1;--line2:#c9d4cd;--text:#17201b;--muted:#5b675e;--green:#315f45;--mid:#6fae88;--light:#a9c7b4;--gold:#e8b94f;--goldsoft:#fbf1d9;--goldink:#7a5500;--red:#a54848;--redsoft:#f7e5e5;--hl:#c2410c}
 *{box-sizing:border-box}
@@ -90,19 +90,19 @@ dialog::backdrop{background:rgb(23 32 27/42%)}
 </head>
 <body class="hl">
 <main>
-  <h1>SCRUM-35 原型：在 Spending table 里直接改分类</h1>
-  <p class="muted">可点击的原型，数据全部是虚构的，不连接任何后端。橙色编号对应下面的重点。</p>
+  <h1>SCRUM-35 prototype: edit categories in the Spending table</h1>
+  <p class="muted">Clickable prototype with made-up data and no backend. The orange numbers match the key points below.</p>
 
-  <section class="panel" aria-label="重点">
-    <div class="row between"><h2>重点</h2>
-      <div class="row"><button class="btn" id="mode" aria-pressed="false">看改动前</button><button class="btn" id="hl" aria-pressed="true">高亮标记</button></div></div>
+  <section class="panel" aria-label="Key points">
+    <div class="row between"><h2>Key points</h2>
+      <div class="row"><button class="btn" id="mode" aria-pressed="false">Show before</button><button class="btn" id="hl" aria-pressed="true">Highlights</button></div></div>
     <ol class="points">
-      <li><span class="num">1</span><div><strong>两张表合并成一张</strong><p class="muted">只留 Spending table，去掉上方重复的 Classification review。点“看改动前”可对比。</p></div></li>
-      <li><span class="num">2</span><div><strong>紧凑的待审核入口</strong><p class="muted">一条横幅显示数量和金额，收入、支出两边都包含，使用当前日期范围。</p></div></li>
-      <li><span class="num">3</span><div><strong>在 drawer 里直接改分类</strong><p class="muted">点任意金额 → Edit → 选 sub-category → Save。Group 由选择自动得出，全程不离开 Dashboard。</p></div></li>
-      <li><span class="num">4</span><div><strong>保存后全部一起更新</strong><p class="muted">已处理的行离开列表，drawer 保持打开；关闭后，表里变动的金额用橙框标出。</p></div></li>
-      <li><span class="num">5</span><div><strong>不会误改、不会丢失</strong><p class="muted">Cancel 和保存失败都不改数字；有未保存的修改时，关闭前会提醒。</p></div></li>
-      <li><span class="num">6</span><div><strong>保留 Confirm correct</strong><p class="muted">Income 下的支出（如工资冲回）可能本来就对。这个功能只在旧流程里有，删旧表前要搬过来。</p></div></li>
+      <li><span class="num">1</span><div><strong>One table instead of two</strong><p class="muted">Keep the Spending table and remove the duplicate Classification review section. Select “Show before” to compare.</p></div></li>
+      <li><span class="num">2</span><div><strong>Compact review banner</strong><p class="muted">Shows how many transactions need review and their amounts, incoming and outgoing, for the selected dates.</p></div></li>
+      <li><span class="num">3</span><div><strong>Edit categories in the drawer</strong><p class="muted">Select any amount → Edit category → choose a sub-category → Save. The group follows from that choice, and you never leave the dashboard.</p></div></li>
+      <li><span class="num">4</span><div><strong>Everything updates after a save</strong><p class="muted">Resolved rows leave the list and the drawer stays open. After you close it, changed amounts are outlined in orange.</p></div></li>
+      <li><span class="num">5</span><div><strong>No accidental or lost changes</strong><p class="muted">Cancel and failed saves leave every amount as it was. Closing with an unsaved change asks first.</p></div></li>
+      <li><span class="num">6</span><div><strong>Keep “Confirm correct”</strong><p class="muted">Money going out under Income, such as a payroll reversal, can be right. Only the old section can confirm this, so it has to move before that section is removed.</p></div></li>
     </ol>
   </section>
 
@@ -123,28 +123,25 @@ dialog::backdrop{background:rgb(23 32 27/42%)}
   </section>
 
   <section class="panel">
-    <h2>删旧表前，两张表的差异</h2>
-    <p class="muted">来自对现有代码的核对。这也解释了为什么两张截图的总额不同。</p>
-    <div class="wrap"><table class="diff"><thead><tr><th>项目</th><th>旧：Classification review</th><th>保留：Spending table</th><th>原型的做法</th></tr></thead><tbody>
-      <tr><td><strong>默认日期</strong></td><td>全部历史</td><td>今年 1 月 1 日至今天</td><td>沿用 Spending table</td></tr>
-      <tr><td><strong>计入规则</strong></td><td colspan="2">相同：退款抵减支出，Excluded 不计入</td><td>不变</td></tr>
-      <tr><td><strong>Share 分母</strong></td><td>Money out 净额</td><td>净支出为正的分类之和</td><td>沿用 Spending table</td></tr>
-      <tr><td><strong>待审核收入</strong></td><td>与支出一起审核</td><td>单独一行，不在 Needs review 组里</td><td>横幅同时打开两边</td></tr>
-      <tr><td><strong>Confirm / Revoke</strong></td><td>有</td><td>没有</td><td>搬进 drawer</td></tr>
+    <h2>How the two tables differ today</h2>
+    <p class="muted">Checked against the current code. The different default dates can explain why the two screenshots show different totals.</p>
+    <div class="wrap"><table class="diff"><thead><tr><th>Item</th><th>Remove: Classification review</th><th>Keep: Spending table</th><th>In this prototype</th></tr></thead><tbody>
+      <tr><td><strong>Default dates</strong></td><td>All history</td><td>1 January this year to today</td><td>Same as Spending table</td></tr>
+      <tr><td><strong>Counting rules</strong></td><td colspan="2">Same: refunds reduce spending, Excluded is not counted</td><td>Unchanged</td></tr>
+      <tr><td><strong>Share is a percentage of</strong></td><td>Net Money out</td><td>The sum of categories with net spending</td><td>Same as Spending table</td></tr>
+      <tr><td><strong>Income needing review</strong></td><td>Reviewed together with spending</td><td>A separate row, outside the Needs review group</td><td>The banner opens both</td></tr>
+      <tr><td><strong>Confirm / Revoke</strong></td><td>Yes</td><td>No</td><td>Moved into the drawer</td></tr>
     </tbody></table></div>
   </section>
 
   <section class="panel">
-    <h2>需要你决定</h2>
-    <ol style="margin:10px 0 0;padding-left:20px;display:grid;gap:8px">
-      <li><strong>哪些行可以编辑？</strong> 原型里所有行都能改；ticket 的最低要求只是待审核的行。</li>
-      <li><strong>只订阅了旧报表的用户怎么办？</strong> 两张表现在是两个独立的报表订阅。直接删旧的，这些用户会两张都看不到。建议自动转为订阅 Spending table。</li>
-    </ol>
+    <h2>Open question</h2>
+    <p style="margin-top:10px"><strong>Which rows can be edited?</strong> Here, every row can. The ticket only requires rows that need review.</p>
   </section>
 
-  <section class="panel" style="border-style:dashed"><h2>演示开关（不属于产品界面）</h2>
-    <div class="row" style="margin-top:12px"><button class="btn" id="one">只留最后一条待审核</button><button class="btn" id="reset">重置数据</button></div>
-    <p class="muted" style="margin-top:8px">“让下一次保存失败”在 drawer 底部。修改存在这个浏览器里，刷新后仍在。</p></section>
+  <section class="panel" style="border-style:dashed"><h2>Demo controls (not part of the product)</h2>
+    <div class="row" style="margin-top:12px"><button class="btn" id="one">Leave one transaction to review</button><button class="btn" id="reset">Reset data</button></div>
+    <p class="muted" style="margin-top:8px">“Make the next save fail” is at the bottom of the drawer. Your changes are kept in this browser after a refresh.</p></section>
 </main>
 
 <dialog id="dlg" aria-labelledby="dt">
@@ -157,7 +154,7 @@ dialog::backdrop{background:rgb(23 32 27/42%)}
       <label class="f" style="flex:1 1 140px">Sort by<select id="sort"><option value="date">Newest first</option><option value="amount">Largest amount</option></select></label></div>
     <div><div class="row between"><h3>Transactions</h3><button class="btn" id="detCsv">Download CSV</button></div>
       <p class="muted" id="shown"></p><div class="mark" id="listBox"><span class="num">3</span><div id="list"></div></div></div>
-    <div class="demo"><label class="c"><input type="checkbox" id="fail">演示开关：让下一次保存失败</label></div>
+    <div class="demo"><label class="c"><input type="checkbox" id="fail">Demo control: make the next save fail</label></div>
   </div>
 </dialog>
 
@@ -235,10 +232,10 @@ function renderMain(){
 function renderOld(){
   $('old').hidden=!S.before;if(!S.before)return;
   const all=[...tx].sort((a,b)=>a.date<b.date?-1:1),r=report(all[0].date,all.at(-1).date),io=inOut(r.pending);
-  $('old').innerHTML=`<span class="num">1</span><div class="row between"><div><p class="eyebrow">CLASSIFICATION REVIEW</p><h2>Transactions needing review</h2></div><span class="pill un">将被移除（简化示意，不可操作）</span></div>
+  $('old').innerHTML=`<span class="num">1</span><div class="row between"><div><p class="eyebrow">CLASSIFICATION REVIEW</p><h2>Transactions needing review</h2></div><span class="pill un">To be removed (simplified, not interactive)</span></div>
   <p class="muted" style="margin-top:8px">All history · ${all.length} transactions · ${r.pending.length} need review · Incoming ${money(io.i)} · Outgoing ${money(io.o)}</p>
   <div class="wrap"><table><thead><tr><th>Line</th>${r.months.map(m=>`<th>${mlabel(m)}</th>`).join('')}<th>Total</th></tr></thead><tbody>${r.rows.filter(x=>x.level<2).map(x=>`<tr class="l${x.level}"><th>${x.label}</th>${r.months.map(m=>`<td>${whole(x.v[m])}</td>`).join('')}<td>${whole(x.total)}</td></tr>`).join('')}</tbody></table></div>
-  <p class="muted" style="margin-top:10px">分类只能在这一区改；下方 Spending table 的 drawer 只能看，不能改。</p>`;
+  <p class="muted" style="margin-top:10px">Today, categories can be edited only in this section of the dashboard. The Spending table drawer below is read-only.</p>`;
 }
 
 /* ---------- drawer ---------- */
@@ -344,7 +341,7 @@ document.querySelector('main').addEventListener('click',e=>{
   else if('open' in d)openDrawer(d.open,d.l,d.m,b);
   else if(d.tab){S.tab=d.tab;renderMain();document.querySelector(`[data-tab="${d.tab}"]`).focus()}
   else if(b.id==='hl')b.setAttribute('aria-pressed',document.body.classList.toggle('hl'));
-  else if(b.id==='mode'){S.before=!S.before;b.setAttribute('aria-pressed',S.before);b.textContent=S.before?'看改动后':'看改动前';renderMain()}
+  else if(b.id==='mode'){S.before=!S.before;b.setAttribute('aria-pressed',S.before);b.textContent=S.before?'Show after':'Show before';renderMain()}
   else if(b.id==='reset'){tx=seed();try{localStorage.removeItem(KEY)}catch{}S.changed.clear();renderMain()}
   else if(b.id==='one'){tx=seed();tx.filter(needs).slice(1).forEach(t=>{if(grp(t)==='Income')t.ok=true;else t.sub=t.cents>0?2:3});persist();S.changed.clear();renderMain();$('openReview')?.scrollIntoView({block:'center'})}
   else if(b.id==='sumCsv'){const r=report();csv(`spending-summary-${S.from}-${S.to}-${S.tab}.csv`,[['Category',...r.months,'Total','Monthly average','Share of money out'],...visible(r).map(x=>[x.label,...r.months.map(m=>x.v[m]/100),x.total/100,+(x.avg/100).toFixed(2),x.share])])}
