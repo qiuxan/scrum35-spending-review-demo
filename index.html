@@ -1,0 +1,356 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SCRUM-35 原型 · 在 Spending table 里直接改分类</title>
+<style>
+:root{--bg:#f8f7f3;--panel:#fff;--soft:#e7eee8;--line:#dfe5e1;--line2:#c9d4cd;--text:#17201b;--muted:#5b675e;--green:#315f45;--mid:#6fae88;--light:#a9c7b4;--gold:#e8b94f;--goldsoft:#fbf1d9;--goldink:#7a5500;--red:#a54848;--redsoft:#f7e5e5;--hl:#c2410c}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 Inter,ui-sans-serif,system-ui,-apple-system,"PingFang SC",sans-serif}
+main{max-width:1180px;margin:auto;padding:20px 16px 60px}
+h1{margin:0 0 4px;font-size:24px}h2{margin:0;font-size:18px}h3{margin:0;font-size:15px}p{margin:0}
+.muted{color:var(--muted);font-size:12px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px;margin-top:16px}
+button,select,input{font:inherit;color:var(--text)}
+input,select{min-height:42px;border:1px solid var(--line2);border-radius:7px;background:#fff;padding:0 12px}
+input[type=checkbox]{min-height:0;width:18px;height:18px;margin:0;accent-color:var(--green)}
+.btn{min-height:40px;border:1px solid var(--line2);border-radius:7px;background:#fff;padding:0 14px;cursor:pointer;font-weight:700}
+.btn.primary,.btn[aria-pressed=true]{background:var(--green);border-color:var(--green);color:#fff}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--green);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:end}
+.between{justify-content:space-between;align-items:center}
+label.f{display:grid;gap:5px;font-weight:700;font-size:13px}
+label.c{display:flex;gap:8px;align-items:center;font-weight:700;font-size:13px}
+.eyebrow{color:var(--green);font-size:12px;font-weight:900;letter-spacing:.09em}
+/* prototype annotations */
+.points{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:10px;margin:14px 0 0;padding:0;list-style:none}
+.points li{display:flex;gap:10px;border:1px solid var(--line);border-radius:8px;padding:11px 12px;background:#fbfcfb}
+.num{flex:none;display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--hl);color:#fff;font-size:12px;font-weight:900}
+.mark{position:relative}
+.mark>.num{display:none;position:absolute;top:-12px;right:-9px;z-index:6;box-shadow:0 0 0 3px #fff}
+body.hl .mark>.num{display:inline-grid}
+body.hl .mark{outline:2px dashed var(--hl);outline-offset:4px;border-radius:8px}
+.demo{border:1px dashed var(--line2);border-radius:8px;padding:10px 12px;background:#fbfcfb}
+/* report */
+.banner{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;background:var(--goldsoft);border:1px solid var(--gold);border-radius:10px;padding:12px 16px;margin:16px 0;color:var(--goldink)}
+.banner strong{display:block;font-size:15px}
+.banner.clean{background:var(--soft);border-color:var(--light);color:var(--green)}
+.wrap{overflow:auto;border:1px solid var(--line);border-radius:10px;margin-top:14px}
+table{border-collapse:separate;border-spacing:0;width:100%;font-size:13px;font-variant-numeric:tabular-nums}
+#sum td,#sum th,.old td,.old th{padding:8px 14px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap;background:var(--panel)}
+#sum th:first-child,.old th:first-child{text-align:left;position:sticky;left:0;z-index:1;min-width:170px}
+thead th{background:var(--green)!important;color:#fff}
+tr.l0>*{background:var(--soft)!important;font-weight:700}
+tr.l1>*{background:var(--bg)!important;font-weight:700}
+tr.rev>*{background:var(--goldsoft)!important}
+.amount{border:0;background:transparent;padding:4px;min-width:48px;cursor:pointer;font-weight:inherit;text-decoration:underline;text-decoration-color:var(--mid);text-underline-offset:4px}
+.amount:hover{background:var(--light)}
+td.chg{box-shadow:inset 0 0 0 2px var(--hl)}
+/* drawer */
+dialog{position:fixed;inset:0 0 0 auto;margin:0;width:min(760px,100%);max-width:100%;height:100dvh;max-height:100dvh;border:0;padding:0;background:#fff;color:var(--text);box-shadow:-12px 0 40px rgb(23 32 27/13%)}
+dialog::backdrop{background:rgb(23 32 27/42%)}
+.dh{position:sticky;top:0;z-index:8;background:#fff;border-bottom:1px solid var(--line)}
+.dh>.row{padding:16px 28px}
+.dc{padding:20px 28px 40px;display:grid;grid-template-columns:minmax(0,1fr);gap:18px}
+.total{background:var(--soft);border-radius:12px;padding:16px 20px;display:grid;gap:4px}
+.total strong{font-size:28px}
+.break{display:grid;gap:8px;margin-top:10px}
+.break button{display:flex;justify-content:space-between;gap:12px;text-align:left;background:#fff;border:1px solid var(--line);border-radius:7px;padding:10px 14px;cursor:pointer}
+.break button[aria-pressed=true]{background:var(--soft);border:2px solid var(--green);padding:9px 13px}
+.msg{padding:11px 28px;font-weight:700;font-size:13px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+.msg.ok{background:var(--soft);color:var(--green)}
+.msg.warn{background:var(--goldsoft);color:var(--goldink)}
+.tx{border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-top:10px}
+.tx.needs{border-left:4px solid var(--gold)}
+.tx.editing{border-color:var(--green);box-shadow:0 0 0 2px var(--light)}
+.txm{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 14px}
+.txm strong{overflow-wrap:anywhere}
+.amt{text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
+.cls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-top:10px}
+.pill{display:inline-block;border-radius:999px;padding:2px 9px;background:var(--soft);font-weight:700;font-size:12px}
+.pill.un{background:var(--goldsoft);color:var(--goldink)}
+.ed{border-top:1px solid var(--line);margin-top:12px;padding-top:12px;display:grid;gap:10px}
+.opts{max-height:216px;overflow:auto;border:1px solid var(--line);border-radius:8px;padding:4px}
+.opts button{width:100%;min-height:44px;display:flex;justify-content:space-between;gap:10px;align-items:center;border:0;background:transparent;border-radius:6px;padding:6px 10px;text-align:left;cursor:pointer}
+.opts button:hover{background:var(--bg)}
+.opts button[aria-pressed=true]{background:var(--soft);font-weight:700}
+.opts :focus-visible{outline-offset:-3px}
+.opts small{display:block;color:var(--muted);font-weight:400}
+.err{background:var(--redsoft);color:var(--red);border-radius:7px;padding:9px 12px;font-weight:700;font-size:13px}
+.empty{border:1px dashed var(--line2);border-radius:10px;padding:28px 16px;text-align:center;margin-top:10px}
+.empty h3{color:var(--green);margin-bottom:4px}
+.old{opacity:.95;border-color:var(--red)}
+.diff td,.diff th{padding:9px 12px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+@media(max-width:600px){.dh>.row,.dc,.msg{padding-left:16px;padding-right:16px}.panel{padding:16px}.f{flex:1 1 120px}.f input,.f select{width:100%;min-width:0}}
+@media(prefers-reduced-motion:no-preference){td.chg{animation:p 1.2s ease-out}@keyframes p{from{box-shadow:inset 0 0 0 5px var(--hl)}}}
+</style>
+</head>
+<body class="hl">
+<main>
+  <h1>SCRUM-35 原型：在 Spending table 里直接改分类</h1>
+  <p class="muted">可点击的原型，数据全部是虚构的，不连接任何后端。橙色编号对应下面的重点。</p>
+
+  <section class="panel" aria-label="重点">
+    <div class="row between"><h2>重点</h2>
+      <div class="row"><button class="btn" id="mode" aria-pressed="false">看改动前</button><button class="btn" id="hl" aria-pressed="true">高亮标记</button></div></div>
+    <ol class="points">
+      <li><span class="num">1</span><div><strong>两张表合并成一张</strong><p class="muted">只留 Spending table，去掉上方重复的 Classification review。点“看改动前”可对比。</p></div></li>
+      <li><span class="num">2</span><div><strong>紧凑的待审核入口</strong><p class="muted">一条横幅显示数量和金额，收入、支出两边都包含，使用当前日期范围。</p></div></li>
+      <li><span class="num">3</span><div><strong>在 drawer 里直接改分类</strong><p class="muted">点任意金额 → Edit → 选 sub-category → Save。Group 由选择自动得出，全程不离开 Dashboard。</p></div></li>
+      <li><span class="num">4</span><div><strong>保存后全部一起更新</strong><p class="muted">已处理的行离开列表，drawer 保持打开；关闭后，表里变动的金额用橙框标出。</p></div></li>
+      <li><span class="num">5</span><div><strong>不会误改、不会丢失</strong><p class="muted">Cancel 和保存失败都不改数字；有未保存的修改时，关闭前会提醒。</p></div></li>
+      <li><span class="num">6</span><div><strong>保留 Confirm correct</strong><p class="muted">Income 下的支出（如工资冲回）可能本来就对。这个功能只在旧流程里有，删旧表前要搬过来。</p></div></li>
+    </ol>
+  </section>
+
+  <section class="panel old mark" id="old" hidden><span class="num">1</span></section>
+
+  <section class="panel" id="report">
+    <p class="eyebrow">SPENDING DETAILS</p><h2>Spending table</h2>
+    <p class="muted">Your spending, month by month. Select an amount to explore its transactions.</p>
+    <form class="row" id="range" style="margin-top:14px">
+      <label class="f">From<input type="date" id="from" required></label><label class="f">To<input type="date" id="to" required></label>
+      <button class="btn primary">Apply range</button></form>
+    <p class="err" id="rangeErr" role="alert" hidden style="margin-top:10px"></p>
+    <div class="mark" id="bannerBox"><span class="num">2</span><div id="banner"></div></div>
+    <div class="row between"><div class="row" id="tabs" role="group" aria-label="Spending table filters"></div><button class="btn" id="sumCsv">Download summary CSV</button></div>
+    <p class="muted" id="changed" role="status" style="margin-top:10px"></p>
+    <div class="mark" id="sumBox"><span class="num">4</span><div class="wrap" id="sumWrap" tabindex="0" role="region" aria-label="Monthly spending table"><table id="sum"></table></div></div>
+    <p class="muted" style="margin-top:12px">Rounded to whole dollars here; details and CSV show cents. * Partial calendar month. Refunds reduce spending. Excluded transfers are not counted.</p>
+  </section>
+
+  <section class="panel">
+    <h2>删旧表前，两张表的差异</h2>
+    <p class="muted">来自对现有代码的核对。这也解释了为什么两张截图的总额不同。</p>
+    <div class="wrap"><table class="diff"><thead><tr><th>项目</th><th>旧：Classification review</th><th>保留：Spending table</th><th>原型的做法</th></tr></thead><tbody>
+      <tr><td><strong>默认日期</strong></td><td>全部历史</td><td>今年 1 月 1 日至今天</td><td>沿用 Spending table</td></tr>
+      <tr><td><strong>计入规则</strong></td><td colspan="2">相同：退款抵减支出，Excluded 不计入</td><td>不变</td></tr>
+      <tr><td><strong>Share 分母</strong></td><td>Money out 净额</td><td>净支出为正的分类之和</td><td>沿用 Spending table</td></tr>
+      <tr><td><strong>待审核收入</strong></td><td>与支出一起审核</td><td>单独一行，不在 Needs review 组里</td><td>横幅同时打开两边</td></tr>
+      <tr><td><strong>Confirm / Revoke</strong></td><td>有</td><td>没有</td><td>搬进 drawer</td></tr>
+    </tbody></table></div>
+  </section>
+
+  <section class="panel">
+    <h2>需要你决定</h2>
+    <ol style="margin:10px 0 0;padding-left:20px;display:grid;gap:8px">
+      <li><strong>哪些行可以编辑？</strong> 原型里所有行都能改；ticket 的最低要求只是待审核的行。</li>
+      <li><strong>只订阅了旧报表的用户怎么办？</strong> 两张表现在是两个独立的报表订阅。直接删旧的，这些用户会两张都看不到。建议自动转为订阅 Spending table。</li>
+    </ol>
+  </section>
+
+  <section class="panel" style="border-style:dashed"><h2>演示开关（不属于产品界面）</h2>
+    <div class="row" style="margin-top:12px"><button class="btn" id="one">只留最后一条待审核</button><button class="btn" id="reset">重置数据</button></div>
+    <p class="muted" style="margin-top:8px">“让下一次保存失败”在 drawer 底部。修改存在这个浏览器里，刷新后仍在。</p></section>
+</main>
+
+<dialog id="dlg" aria-labelledby="dt">
+  <div class="dh"><div class="row between"><div><p class="muted" id="dr"></p><h2 id="dt"></h2></div><button class="btn primary" id="x" aria-label="Close transaction details">✕</button></div>
+    <div id="guard" role="alert"></div><div id="msg" role="status"></div></div>
+  <div class="dc">
+    <div class="total" id="dtot"></div>
+    <div id="dbreakBox"><h3>What makes up this amount · click to filter</h3><div class="break" id="dbreak"></div></div>
+    <div class="row"><label class="f" style="flex:2 1 220px">Search transactions<input type="search" id="q" placeholder="Description, bank, category or sub-category"></label>
+      <label class="f" style="flex:1 1 140px">Sort by<select id="sort"><option value="date">Newest first</option><option value="amount">Largest amount</option></select></label></div>
+    <div><div class="row between"><h3>Transactions</h3><button class="btn" id="detCsv">Download CSV</button></div>
+      <p class="muted" id="shown"></p><div class="mark" id="listBox"><span class="num">3</span><div id="list"></div></div></div>
+    <div class="demo"><label class="c"><input type="checkbox" id="fail">演示开关：让下一次保存失败</label></div>
+  </div>
+</dialog>
+
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+// id: [category, sub-category, group]
+const SUBS={1:['Income','Salary','Income'],2:['Income','Interest','Income'],3:['Food','Groceries','Essential'],4:['Food','Dining out','Non-essential'],5:['Home','Rent','Essential'],6:['Home','Utilities','Essential'],7:['Transport','Fuel','Essential'],8:['Transport','Rideshare','Non-essential'],9:['Shopping','Clothing','Non-essential'],10:['Shopping','Gift cards',null],11:['Transfers','Own accounts','Excluded']};
+const GROUPS=['Essential','Non-essential','Needs review'],KEY='scrum35-demo-v1';
+function seed(){
+  let id=0;const out=[],add=(date,desc,bank,amt,sub=null)=>out.push({id:++id,date,desc,bank,cents:Math.round(amt*100),sub,ok:false});
+  ['08','09','10','11','12'].forEach((m,i)=>{const d=x=>`2026-${m}-${x}`;
+    add(d('01'),'HARBOUR REALTY RENT','CBA',-1850,5);add(d('03'),'GREENLEAF MARKET','Amex',-212.4-i*9,3);add(d('10'),'GREENLEAF MARKET','Amex',-186.15,3);
+    add(d('12'),'BRIGHT ENERGY BILL','CBA',-134.8-i*6,6);add(d('14'),'ACME PAYROLL','CBA',5200,1);add(d('16'),'LANTERN NOODLE BAR','Amex',-64.5-i*4,4);
+    add(d('18'),'ROADSIDE FUEL 88','NAB',-78.9,7);add(d('20'),'TRANSFER TO SAVINGS','CBA',-600,11);add(d('21'),'THREAD & CO','Amex',-95-i*20,9);
+  });
+  add('2026-10-23','THREAD & CO REFUND','Amex',45,9);
+  add('2026-10-08','MARKET LANE 0417','Amex',-58.2);add('2026-11-05','CORNER PANTRY 22','NAB',-43.75);
+  add('2026-11-17','QUICKRIDE TRIP 7731','Amex',-27.6);add('2026-11-22','GIFT CARD KIOSK','Amex',-100,10);
+  add('2026-11-24','PAYROLL ADJUSTMENT','CBA',-320,1);add('2026-11-26','DEPOSIT REF 5519','NAB',150);
+  add('2026-12-04','MOVE MONEY REF 208','CBA',-400);add('2026-12-09','HOMEWARES DEPOT','Amex',-139.95);
+  return out;
+}
+let tx;try{tx=JSON.parse(localStorage.getItem(KEY))}catch{}
+if(!Array.isArray(tx))tx=seed();
+const persist=()=>{try{localStorage.setItem(KEY,JSON.stringify(tx))}catch{}};
+const S={from:'2026-09-01',to:'2026-12-26',tab:'all',sel:null,bk:'',edit:null,saving:false,err:'',guard:null,before:false,snap:null,changed:new Set()};
+const money=c=>(c/100).toLocaleString('en-AU',{style:'currency',currency:'AUD'});
+const whole=c=>new Intl.NumberFormat('en-AU',{maximumFractionDigits:0}).format(c/100);
+const mlabel=k=>new Date(+k.slice(0,4),+k.slice(5)-1,1).toLocaleDateString('en-AU',{month:'short',year:'numeric'});
+const grp=t=>t.sub?SUBS[t.sub][2]:null;
+// Same rule as the app: one function decides how a transaction counts.
+function count(t){const g=grp(t),a=t.cents;
+  if(!a||g==='Excluded')return{e:'none',v:0};
+  if(g===null||(g==='Income'&&a<0&&!t.ok))return{e:a>0?'inReview':'outReview',v:Math.abs(a)};
+  return g==='Income'?{e:'in',v:a}:{e:'out',v:-a}}
+const isIn=t=>/^in/.test(count(t).e),isOut=t=>/^out/.test(count(t).e),needs=t=>/Review/.test(count(t).e);
+const reason=t=>!needs(t)?'':!t.sub?'Needs a category':grp(t)===null?'Sub-category has no group':'Outgoing under Income';
+const gname=t=>needs(t)?'Needs review':grp(t);
+const cat=t=>grp(t)==='Income'&&needs(t)?'Outgoing under Income':t.sub?SUBS[t.sub][0]:'Uncategorised';
+const ckey=t=>`c:${gname(t)}:${cat(t)}`;
+const inRange=(from,to)=>tx.filter(t=>t.date>=from&&t.date<=to);
+function match(t,k){return k==='in'?isIn(t):k==='inReview'?count(t).e==='inReview':k==='out'?isOut(t):k==='left'?count(t).e!=='none':k==='review'?needs(t):k[0]==='g'?isOut(t)&&k==='g:'+gname(t):isOut(t)&&k===ckey(t)}
+const contrib=(t,k)=>k==='review'?t.cents:k==='left'&&isOut(t)?-count(t).v:count(t).v;
+function report(from=S.from,to=S.to){
+  const data=inRange(from,to),months=[];
+  for(let y=+from.slice(0,4),m=+from.slice(5,7);;){const k=`${y}-${String(m).padStart(2,'0')}`;if(k>to.slice(0,7)||months.length>35)break;months.push(k);if(++m>12){m=1;y++}}
+  const sc=[['in','Money in',null,0],['inReview','Income needing review',null,1],['out','Money out',null,0]];
+  GROUPS.forEach(g=>{sc.push(['g:'+g,g,g,1]);[...new Map(data.filter(t=>isOut(t)&&gname(t)===g).map(t=>[ckey(t),cat(t)]))].sort((a,b)=>a[1]<b[1]?-1:1).forEach(([k,l])=>sc.push([k,l,g,2]))});
+  sc.push(['left','Left after spending',null,0]);
+  const rows=sc.map(([key,label,group,level])=>{const s=data.filter(t=>match(t,key)),v={};months.forEach(m=>v[m]=s.filter(t=>t.date.startsWith(m)).reduce((a,t)=>a+contrib(t,key),0));
+    const total=Object.values(v).reduce((a,b)=>a+b,0);return{key,label,group,level,v,total,avg:total/months.length}});
+  const pos=rows.filter(r=>r.level===2&&r.total>0).reduce((a,r)=>a+r.total,0);
+  rows.forEach(r=>r.share=!r.group?'—':r.total<0?'Net refund':pos?(r.total/pos*100).toFixed(1)+'%':'—');
+  return{months,rows,pending:data.filter(needs)};
+}
+const visible=r=>r.rows.filter(x=>!x.group||S.tab==='all'||x.group===S.tab);
+const partial=m=>{const l=new Date(+m.slice(0,4),+m.slice(5),0).getDate();return S.from>m+'-01'||S.to<`${m}-${l}`};
+const cells=r=>{const o={};r.rows.forEach(x=>{r.months.forEach(m=>o[x.key+'|'+m]=whole(x.v[m]));o[x.key+'|total']=whole(x.total);o[x.key+'|avg']=whole(x.avg);o[x.key+'|share']=x.share});return o};
+const inOut=p=>({i:p.filter(t=>t.cents>0).reduce((a,t)=>a+t.cents,0),o:p.filter(t=>t.cents<0).reduce((a,t)=>a-t.cents,0)});
+
+function renderMain(){
+  const r=report(),p=r.pending,io=inOut(p),n=p.length;
+  $('from').value=S.from;$('to').value=S.to;
+  $('bannerBox').hidden=S.before;
+  $('banner').innerHTML=n?`<div class="banner"><div><strong>${n} transaction${n>1?'s':''} need${n>1?'':'s'} review</strong>Incoming ${money(io.i)} · Outgoing ${money(io.o)}</div><button class="btn primary" id="openReview">Review transactions</button></div>`:`<div class="banner clean"><strong>✓ Nothing needs review in this period</strong></div>`;
+  $('tabs').innerHTML=['all',...GROUPS].map(g=>`<button class="btn" data-tab="${g}" aria-pressed="${S.tab===g}">${g==='all'?'All spending':g}</button>`).join('');
+  const ch=(k,c)=>S.changed.has(k+'|'+c)?' class="chg"':'';
+  const b=(x,m,v)=>`<button class="amount" data-open="${esc(x.key)}" data-m="${m||''}" data-l="${esc(x.label)}" aria-label="View ${esc(x.label)} transactions for ${m?mlabel(m):'selected range'}, ${money(v)}">${whole(v)}</button>`;
+  $('sum').innerHTML=`<thead><tr><th scope="col">Category</th>${r.months.map(m=>`<th scope="col">${mlabel(m)}${partial(m)?'*':''}</th>`).join('')}<th scope="col">Total</th><th scope="col">Monthly average</th><th scope="col">Share</th></tr></thead><tbody>`+
+    visible(r).map(x=>`<tr class="l${x.level}${x.group==='Needs review'||x.key==='inReview'?' rev':''}"><th scope="row" style="padding-left:${14+x.level*14}px">${esc(x.label)}</th>${r.months.map(m=>`<td${ch(x.key,m)}>${b(x,m,x.v[m])}</td>`).join('')}<td${ch(x.key,'total')}>${b(x,'',x.total)}</td><td${ch(x.key,'avg')}>${whole(x.avg)}</td><td${ch(x.key,'share')}>${x.share}</td></tr>`).join('')+'</tbody>';
+  $('changed').textContent=S.changed.size?'Amounts outlined in orange changed after your last edits.':'';
+  renderOld();
+}
+function renderOld(){
+  $('old').hidden=!S.before;if(!S.before)return;
+  const all=[...tx].sort((a,b)=>a.date<b.date?-1:1),r=report(all[0].date,all.at(-1).date),io=inOut(r.pending);
+  $('old').innerHTML=`<span class="num">1</span><div class="row between"><div><p class="eyebrow">CLASSIFICATION REVIEW</p><h2>Transactions needing review</h2></div><span class="pill un">将被移除（简化示意，不可操作）</span></div>
+  <p class="muted" style="margin-top:8px">All history · ${all.length} transactions · ${r.pending.length} need review · Incoming ${money(io.i)} · Outgoing ${money(io.o)}</p>
+  <div class="wrap"><table><thead><tr><th>Line</th>${r.months.map(m=>`<th>${mlabel(m)}</th>`).join('')}<th>Total</th></tr></thead><tbody>${r.rows.filter(x=>x.level<2).map(x=>`<tr class="l${x.level}"><th>${x.label}</th>${r.months.map(m=>`<td>${whole(x.v[m])}</td>`).join('')}<td>${whole(x.total)}</td></tr>`).join('')}</tbody></table></div>
+  <p class="muted" style="margin-top:10px">分类只能在这一区改；下方 Spending table 的 drawer 只能看，不能改。</p>`;
+}
+
+/* ---------- drawer ---------- */
+const scoped=()=>inRange(S.sel.from,S.sel.to).filter(t=>match(t,S.sel.key));
+const bkey=t=>S.sel.key[0]==='c'?'s:'+(t.sub||0):count(t).e==='in'?'in':count(t).e==='inReview'?'inReview':ckey(t);
+const blabel=t=>S.sel.key[0]==='c'?(t.sub?SUBS[t.sub][1]:'Not specified'):count(t).e==='in'?'Income':count(t).e==='inReview'?'Income needing review':cat(t);
+const byId=id=>tx.find(t=>t.id===id);
+const dirty=()=>!!S.edit&&S.edit.sub!==byId(S.edit.id).sub;
+function shownRows(){const q=$('q').value.trim().toLowerCase();
+  return scoped().filter(t=>(S.edit&&S.edit.id===t.id)||((!S.bk||bkey(t)===S.bk)&&(!q||[t.desc,t.bank,...(t.sub?SUBS[t.sub].slice(0,2):['Uncategorised'])].some(v=>v.toLowerCase().includes(q)))))
+    .sort((a,b)=>$('sort').value==='amount'?Math.abs(b.cents)-Math.abs(a.cents):b.date<a.date?-1:b.date>a.date?1:a.id-b.id)}
+let origin=null;
+function openDrawer(key,label,m,el){
+  let from=S.from,to=S.to;if(m){const l=`${m}-${new Date(+m.slice(0,4),+m.slice(5),0).getDate()}`;if(from<m+'-01')from=m+'-01';if(to>l)to=l}
+  origin=el.id?'#'+el.id:`[data-open="${CSS.escape(key)}"][data-m="${m||''}"]`;
+  Object.assign(S,{sel:{key,label,from,to},bk:'',edit:null,err:'',guard:null,snap:cells(report())});
+  $('q').value='';$('sort').value='date';say('');renderDrawer();$('dlg').showModal();$('dlg').scrollTop=0;$('x').focus();
+}
+function say(text,cls='ok'){$('msg').innerHTML=text?`<div class="msg ${cls}">${text}</div>`:''}
+function renderDrawer(){
+  const rows=scoped(),k=S.sel.key;
+  $('dr').textContent=`${S.sel.from} – ${S.sel.to}`;$('dt').textContent=S.sel.label;
+  const io=inOut(rows);
+  $('dtot').innerHTML=k==='review'?`<span>To review</span><strong>${rows.length} transaction${rows.length===1?'':'s'}</strong><span>Incoming ${money(io.i)} · Outgoing ${money(io.o)}</span>`:
+    `<span>${k==='left'?'Left after spending':/^in/.test(k)?'Money in':'Total spending'}</span><strong>${money(rows.reduce((a,t)=>a+contrib(t,k),0))}</strong><span>${rows.length} transaction${rows.length===1?'':'s'}</span>`;
+  const parts=new Map();rows.forEach(t=>{const b=bkey(t),p=parts.get(b)||{l:blabel(t),v:0};p.v+=contrib(t,k);parts.set(b,p)});
+  $('dbreakBox').hidden=!rows.length;
+  $('dbreak').innerHTML=[...parts].sort((a,b)=>Math.abs(b[1].v)-Math.abs(a[1].v)).map(([b,p])=>`<button data-bk="${esc(b)}" aria-pressed="${S.bk===b}"><span>${esc(p.l)}</span><strong>${money(p.v)}</strong></button>`).join('');
+  renderList();
+}
+function renderGuard(){
+  $('guard').innerHTML=S.guard?`<div class="msg warn"><span>You have an unsaved category change.</span><span class="row"><button class="btn" id="keep">Keep editing</button><button class="btn primary" id="discard">Discard change</button></span></div>`:'';
+}
+function renderList(){
+  const all=scoped(),rows=shownRows();
+  $('shown').textContent=all.length?`Showing ${rows.length} of ${all.length}`:'';
+  $('detCsv').disabled=!rows.length;
+  $('list').innerHTML=rows.map(txHtml).join('')||(all.length?`<div class="empty">No matching transactions. Clear the search or selected breakdown.</div>`:
+    `<div class="empty" id="done" tabindex="-1"><h3>${/review|^inReview$/i.test(S.sel.key)?'✓ All done':'No transactions here'}</h3><p class="muted">${/review/i.test(S.sel.key)?'Nothing needs review here for these dates.':'No transactions match this amount any more.'}</p></div>`);
+  document.querySelectorAll('.opts').forEach(filterOpts);renderGuard();
+}
+function txHtml(t){
+  const ed=S.edit&&S.edit.id===t.id,s=t.sub&&SUBS[t.sub],r=reason(t),dis=S.saving?'disabled':'';
+  const act=S.before||ed?'':`<span class="row">${r==='Outgoing under Income'?`<span class="mark"><span class="num">6</span><button class="btn" data-ok="${t.id}" ${dis}>Confirm correct</button></span>`:''}${t.ok?`<button class="btn" data-ok="${t.id}" ${dis}>Revoke confirmation</button>`:''}<button class="btn" data-edit="${t.id}" ${dis} aria-label="Edit category for ${esc(t.desc)}">Edit category</button></span>`;
+  return `<article class="tx${r?' needs':''}${ed?' editing':''}"><div class="txm"><strong>${esc(t.desc)}</strong><span class="amt">${money(t.cents)}</span><span class="muted">${t.date} · ${t.bank}</span></div>
+  <div class="cls"><span>${s?esc(s[0]+' / '+s[1]):'Uncategorised'} <span class="pill${r?' un':''}">${r||(t.ok?'Confirmed correct':grp(t))}</span></span>${act}</div>
+  ${S.err&&S.err.id===t.id&&!ed?`<p class="err" role="alert" style="margin-top:10px">${S.err.text}</p>`:''}${ed?edHtml(t,dis):''}</article>`;
+}
+function edHtml(t,dis){
+  const c=S.edit.sub,g=c?SUBS[c][2]:null,label=c?g||'No group':'No group';
+  const note=c===null||g===null?'This will stay in Needs review.':g==='Income'&&t.cents<0?'Money going out under Income will still need review.':g==='Excluded'?'Excluded transactions are not counted in Money in or Money out.':'';
+  return `<div class="ed"><label class="f">Find a category<input type="search" id="oq" placeholder="Search category or sub-category..." value="${esc(S.edit.q)}" ${dis}></label>
+  <div class="opts" role="group" aria-label="Category for ${esc(t.desc)}">${[[null,['','Uncategorised',null]],...Object.entries(SUBS).map(([i,v])=>[+i,v])].map(([i,v])=>`<button type="button" data-opt="${i??''}" data-s="${esc((v[0]+' '+v[1]).toLowerCase())}" aria-pressed="${c===i}" ${dis}><span><small>${esc(v[0])}</small>${esc(v[1])}</span><span class="muted">${c===i?'✓ ':''}${v[2]||'No group'}</span></button>`).join('')}</div>
+  <p>Group: <span class="pill${g?'':' un'}">${label}</span> <span class="muted">Set by the sub-category. ${note}</span></p>
+  ${S.err?`<p class="err" role="alert">${S.err.text}</p>`:''}
+  <div class="mark"><span class="num">5</span><div class="row"><button class="btn primary" id="save" ${dis||(dirty()?'':'disabled')}>${S.saving?'Saving…':'Save'}</button><button class="btn" id="cancel" ${dis}>Cancel</button><span class="muted">Only this transaction changes.</span></div></div></div>`;
+}
+function filterOpts(box){const q=(S.edit?.q||'').trim().toLowerCase();box.querySelectorAll('button').forEach(b=>b.hidden=!!q&&!b.dataset.s.includes(q))}
+// Run an action, or ask first when a category change is not saved.
+function guarded(fn){if(S.saving)return;if(dirty()){S.guard=fn;renderGuard();$('keep').focus()}else{S.edit=null;S.err='';fn()}}
+function commit(id,change,verb){
+  if(S.saving)return;
+  const y=$('dlg').scrollTop;S.saving=true;S.err='';S.guard=null;say('');renderList();$('dlg').scrollTop=y;
+  setTimeout(()=>{
+    S.saving=false;const y=$('dlg').scrollTop,t=byId(id);
+    if($('fail').checked){$('fail').checked=false;S.err={id,text:'Could not save. Nothing was changed. Try again.'};renderList();$('dlg').scrollTop=y;$('save')?.focus();return}
+    const order=shownRows().map(r=>r.id),out0=report().rows.find(r=>r.key==='out').total;
+    change(t);persist();S.edit=null;
+    const rows=scoped(),out1=report().rows.find(r=>r.key==='out').total;let extra='';
+    if(S.bk&&!rows.some(r=>bkey(r)===S.bk)){S.bk='';if(rows.length)extra=' That breakdown is now empty, so its filter was cleared.'}
+    const left=rows.filter(needs).length,gone=!rows.includes(t);
+    say(`<span>✓ ${verb(t)}${gone?' Removed from this list.':''}${left?` ${left} left to review here.`:''}${extra}</span><span>Money out ${out0===out1?'unchanged: '+money(out1):money(out0)+' → '+money(out1)}</span>`);
+    const now=cells(report());S.changed=new Set(Object.keys({...S.snap,...now}).filter(k=>S.snap[k]!==now[k]&&!(S.snap[k]===undefined&&now[k]==='0')));
+    renderMain();renderDrawer();$('dlg').scrollTop=y;
+    const vis=shownRows().map(r=>r.id),next=vis.includes(id)?id:order.slice(order.indexOf(id)).find(i=>vis.includes(i))??vis.at(-1);
+    (document.querySelector(`[data-edit="${next}"]`)||$('done')||$('x')).focus({preventScroll:!!next});
+  },700);
+}
+function shut(){$('dlg').close()}
+$('dlg').addEventListener('close',()=>{S.sel=S.edit=S.guard=null;S.err='';(document.querySelector(origin)||$('sumWrap')).focus({preventScroll:true})});
+$('dlg').addEventListener('cancel',e=>{e.preventDefault();guarded(shut)});
+$('dlg').addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();guarded(shut)}});
+$('dlg').addEventListener('input',e=>{if(e.target.id==='oq'){S.edit.q=e.target.value;filterOpts(document.querySelector('.opts'))}else if(e.target.id==='q'||e.target.id==='sort')renderList()});
+$('dlg').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;const d=b.dataset,y=$('dlg').scrollTop,keep=()=>$('dlg').scrollTop=y;
+  if(b.id==='x')guarded(shut);
+  else if(b.id==='keep'){S.guard=null;renderGuard();$('save')?.focus()}
+  else if(b.id==='discard'){const f=S.guard;S.guard=S.edit=null;S.err='';f();if(S.sel)renderList()}
+  else if('bk' in d)guarded(()=>{S.bk=S.bk===d.bk?'':d.bk;renderDrawer();keep();document.querySelector(`[data-bk="${CSS.escape(d.bk)}"]`)?.focus({preventScroll:true})});
+  else if(d.edit)guarded(()=>{S.edit={id:+d.edit,sub:byId(+d.edit).sub,q:''};say('');renderList();keep();$('oq').focus()});
+  else if('opt' in d){const st=document.querySelector('.opts').scrollTop;S.edit.sub=d.opt?+d.opt:null;S.err='';S.guard=null;renderList();keep();const o=document.querySelector('.opts');o.scrollTop=st;o.querySelector(`[data-opt="${d.opt}"]`).focus({preventScroll:true})}
+  else if(b.id==='cancel'){const id=S.edit.id;S.edit=S.guard=null;S.err='';renderList();keep();document.querySelector(`[data-edit="${id}"]`)?.focus({preventScroll:true})}
+  else if(b.id==='save'){const{id,sub}=S.edit;commit(id,t=>{t.sub=sub;t.ok=false},t=>`Saved. ${esc(t.desc)} → ${t.sub?esc(SUBS[t.sub].slice(0,2).join(' / ')):'Uncategorised'}.`)}
+  else if(d.ok)guarded(()=>commit(+d.ok,t=>{t.ok=!t.ok},t=>`${esc(t.desc)} ${t.ok?'confirmed as correct':'needs review again'}.`));
+  else if(b.id==='detCsv')csv(`spending-details-${S.sel.from}-${S.sel.to}-transactions.csv`,[['Date','Description','Bank','Group','Category','Sub-category','Original amount (AUD)','Contribution to selected total (AUD)'],...shownRows().map(t=>[t.date,t.desc,t.bank,gname(t),t.sub?SUBS[t.sub][0]:'Uncategorised',t.sub?SUBS[t.sub][1]:'Not specified',t.cents/100,contrib(t,S.sel.key)/100])]);
+});
+function csv(name,rows){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\uFEFF'+rows.map(r=>r.map(v=>typeof v==='number'?v:'"'+String(v).replaceAll('"','""')+'"').join(',')).join('\r\n')],{type:'text/csv'}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
+
+/* ---------- page ---------- */
+document.querySelector('main').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+  if(b.id==='openReview')openDrawer('review','Needs review','',b);
+  else if('open' in d)openDrawer(d.open,d.l,d.m,b);
+  else if(d.tab){S.tab=d.tab;renderMain();document.querySelector(`[data-tab="${d.tab}"]`).focus()}
+  else if(b.id==='hl')b.setAttribute('aria-pressed',document.body.classList.toggle('hl'));
+  else if(b.id==='mode'){S.before=!S.before;b.setAttribute('aria-pressed',S.before);b.textContent=S.before?'看改动后':'看改动前';renderMain()}
+  else if(b.id==='reset'){tx=seed();try{localStorage.removeItem(KEY)}catch{}S.changed.clear();renderMain()}
+  else if(b.id==='one'){tx=seed();tx.filter(needs).slice(1).forEach(t=>{if(grp(t)==='Income')t.ok=true;else t.sub=t.cents>0?2:3});persist();S.changed.clear();renderMain();$('openReview')?.scrollIntoView({block:'center'})}
+  else if(b.id==='sumCsv'){const r=report();csv(`spending-summary-${S.from}-${S.to}-${S.tab}.csv`,[['Category',...r.months,'Total','Monthly average','Share of money out'],...visible(r).map(x=>[x.label,...r.months.map(m=>x.v[m]/100),x.total/100,+(x.avg/100).toFixed(2),x.share])])}
+});
+$('range').addEventListener('submit',e=>{e.preventDefault();const f=$('from').value,t=$('to').value,bad=f>t;$('rangeErr').hidden=!bad;$('rangeErr').textContent=bad?'Start date must be on or before end date.':'';if(!bad){S.from=f;S.to=t;S.changed.clear();renderMain()}});
+renderMain();
+</script>
+</body>
+</html>
